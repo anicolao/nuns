@@ -1,5 +1,6 @@
 import type {Kind} from './catalog';
 export const scenarios: {id:string; name:string; kind:Kind; hint:string; private:boolean}[] = [
+ {id:'route-selection',name:'Choose a guard route',kind:'board',hint:'At waypoint 84, choose from one flat list of valid routes. Reversed paths are marked (reverse). Select the blue 122 ↔ 84 reverse route, then move to 85. The selector uses the production route choices and patrol handler.',private:false},
  {id:'recovery',name:'Caught walking recovery',kind:'board',hint:'Start unseen and choose Walk: move freely, remain caught, silent and protected for this turn. Choose a different speed to become fair game and roll for noise.',private:true},
  {id:'noise-fork',name:'One random noise direction',kind:'board',hint:'Listen with Abbess at 7: the novice is at 12. Two equally short directions exist; the production reducer automatically places one randomly chosen token, retained by replay.',private:false},
  {id:'novice',name:'Control a novice',kind:'board',hint:'Choose among the same illustrated movement cards as the card bench, then Plan route, tap adjacent spaces, Undo a step, and commit. The public table receives only the revealed speed and sightings.',private:true},

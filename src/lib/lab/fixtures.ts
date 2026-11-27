@@ -1,7 +1,7 @@
 import {applyIntent,availablePatrols,legalGuardSteps,guardCanFinish} from '../game/engine.ts';
 import {board} from '../game/board.ts';
 import type {RoomState,Intent} from '../game/model.ts';
-export type FixtureMode='novice'|'hearing'|'sight'|'capture'|'false-noise'|'recovery'|'noise-fork';
+export type FixtureMode='novice'|'hearing'|'sight'|'capture'|'false-noise'|'recovery'|'noise-fork'|'route-selection';
 /** Explicit positions for component review. Every action after seeding uses the production reducer. */
 export function seedGameFixture(mode:FixtureMode):RoomState {
  let s=applyIntent(null,'guard',{type:'create',capacity:2,mode:'personal'});
@@ -19,6 +19,7 @@ export function seedGameFixture(mode:FixtureMode):RoomState {
  if(mode==='novice'){s.phase='novices';s.novices[0].wish=8;}
  if(mode==='recovery'){s.phase='novices';s.novices[0].dot=43;s.novices[0].caught=true;s.novices[0].speed='Walk';s.guards.forEach(g=>{g.dot=147;g.facing='North';g.lastSpeed='Run';});s.novices[0].recovery={turn:`${s.epoch}:${s.round}:${s.segment}`,startedUnseen:true,stayedUnseen:true,completed:false};}
  if(mode==='noise-fork'){s.phase='guard-hearing';s.novices[0].dot=12;s.novices[0].speed='Run';g.dot=7;g.speed='Walk';g.rolled=false;g.finished=true;s.guards[1].speed='Run';s.guards[1].rolled=true;}
+ if(mode==='route-selection'){s.phase='guards';g.dot=84;g.finished=false;g.free=false;g.steps=0;g.patrol={card:0,path:[...board.guardRoutes[0].path],index:board.guardRoutes[0].path.length-1};s.availablePatrols=s.availablePatrols.filter(card=>card!==0);s.novices[0].dot=4;}
  return s;
 }
 export function advanceFixtureHearing(start:RoomState){

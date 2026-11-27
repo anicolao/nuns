@@ -10,6 +10,7 @@ The board walkthroughs and live Firebase rooms mount **the same `GameSurface.sve
 
 | Walkthrough | Actions |
 | --- | --- |
+| Choose a guard route | At 84, select the blue 122 ↔ 84 (reverse) route and move to 85; no explicit About Turn entry |
 | Caught walking recovery | Start unseen; Walk a free route to retain caught/silent protection, or choose another speed and make an ordinary noise check |
 | One random noise direction | Listen at waypoint 7 with a novice at 12; the engine chooses one shortest direction, 8 or 14, automatically |
 | Control a novice | Choose an illustrated movement card, Plan route, tap adjacent spaces, Undo step, commit |

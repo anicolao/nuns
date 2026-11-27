@@ -3,7 +3,7 @@
  import {present} from '$lib/motion/present';import {MotionPlayer} from '$lib/motion/player';
  import {board,nodeById,pathPoints,polyline,neighbors} from '$lib/game/board';
  import {publicGame,type PublicGame} from '$lib/game/projection';
- import {controlsGuard,availablePatrols,legalGuardSteps,guardCanFinish,noviceOptions,noviceBounds,canUndoFirstTurn,recoveryAt} from '$lib/game/engine';
+ import {controlsGuard,patrolChoices,legalGuardSteps,guardCanFinish,noviceOptions,noviceBounds,canUndoFirstTurn,recoveryAt} from '$lib/game/engine';
  import {noviceNames,blessingNames,blessingCopy,type RoomState,type Intent,type GuardId,type Guard,type Novice,type Blessing,type PendingRoll} from '$lib/game/model';
  import {initialReview,type ReviewChoice,type Speed} from '$lib/review';
  import WishArtwork from './WishArtwork.svelte';import GuardPortrait from './GuardPortrait.svelte';
@@ -18,6 +18,7 @@
  let selectedGuard=$state<GuardId>('abbess'),speed=$state<Speed>('Sneak'),route=$state<number[]>([]),stage=$state<'cards'|'map'>('cards'),draftKey=$state(''),showWish=$state(false),showBlessing=$state<string|null>(null),targeting=$state<string|null>(null),noiseTarget=$state<{guard:GuardId;toward:number}|null>(null),showLog=$state(false);
  const guard:Guard|undefined=$derived(game?.guards.find((g:Guard)=>g.id===selectedGuard));
  const publicGuard:PublicGame['guards'][number]|undefined=$derived(view?.guards.find((g:PublicGame['guards'][number])=>g.id===selectedGuard));
+ const patrolOptions=$derived(game&&guard?patrolChoices(game,guard):[]);
  const canGuard=$derived(!!game&&!!guard&&controlsGuard(game,actor,guard));
  const planning=$derived(!!mine&&view?.phase==='novices'&&!mine.submitted&&!mine.noiseBeforeNextMove);
  const chooseCards=$derived(planning&&stage==='cards'&&!targeting);
@@ -82,7 +83,7 @@
  {:else if mine&&view.phase==='patrols'}<p role="status">Waiting for guards to choose routes</p>
  {:else if mine&&(view.phase==='novice-hearing'||mine.noiseBeforeNextMove)&&!mine.rolled}<button disabled={busy} onclick={()=>act({type:'novice-roll',value:rollDie(),noiseSeed:noiseSeed()})}>Roll for noise</button>
  {:else if canGuard&&guard&&(view.phase==='guards'||view.phase==='patrols')}<div class="guard-select" aria-label="Select guard">{#each game!.guards.filter((g:Guard)=>controlsGuard(game!,actor,g)) as g}<button aria-pressed={selectedGuard===g.id} onpointerenter={()=>hoveredGuard=g.id} onpointerleave={()=>hoveredGuard=null} onfocus={()=>hoveredGuard=g.id} onblur={()=>hoveredGuard=null} onclick={()=>selectedGuard=g.id}><GuardPortrait guard={g.id}/>{g.id==='abbess'?'Abbess':'Prioress'}{g.finished?' · done':''}</button>{/each}</div>
- {#if availablePatrols(game!,guard).length}<label>Patrol<select aria-label="Choose patrol" disabled={busy} value="" onchange={e=>{if(e.currentTarget.value!=='')act({type:'patrol',guard:selectedGuard,card:Number(e.currentTarget.value)});}}><option value="">Choose a patrol…</option>{#each availablePatrols(game!,guard) as id}<option value={id}>{id>=14?'About Turn':`${board.guardRoutes[id].colour} · ${board.guardRoutes[id].a} ↔ ${board.guardRoutes[id].b}`}</option>{/each}</select></label>{/if}
+ {#if patrolOptions.length}<label>Patrol<select aria-label="Choose patrol" disabled={busy} value="" onchange={e=>{if(e.currentTarget.value!=='')act({type:'patrol',guard:selectedGuard,card:Number(e.currentTarget.value)});}}><option value="">Choose a patrol…</option>{#each patrolOptions as option}<option value={option.card}>{option.label}</option>{/each}</select></label>{/if}
  {#if view.phase==='guards'}<div class="guard-speed"><button aria-pressed={guard.speed==='Walk'} disabled={guard.steps>0||guard.finished||busy} onclick={()=>act({type:'guard-speed',guard:selectedGuard,speed:'Walk'})}>Walk · {guard.extra?'4–5':'3–4'}</button><button aria-pressed={guard.speed==='Run'} disabled={guard.steps>0||guard.finished||busy} onclick={()=>act({type:'guard-speed',guard:selectedGuard,speed:'Run'})}>Run · {guard.extra?'6–7':'5–6'}</button></div><span>{guard.steps} steps</span><button disabled={!guardCanFinish(guard)||busy} onclick={()=>act({type:'guard-finish',guard:selectedGuard})}><GuardPortrait guard={selectedGuard}/>Finish {selectedGuard==='abbess'?'Abbess':'Prioress'} movement</button>{/if}
  {:else if game&&view.phase==='guard-hearing'}{#each game.guards.filter((g:Guard)=>controlsGuard(game,actor,g)&&!g.rolled) as g}<button disabled={busy} onclick={()=>act({type:'guard-roll',guard:g.id,value:rollDie(),noiseSeed:noiseSeed()})}><GuardPortrait guard={g.id}/>Listen with {g.id==='abbess'?'Abbess':'Prioress'}</button>{/each}{#if game.guards.every((g:Guard)=>g.rolled)&&game.guards.some((g:Guard)=>controlsGuard(game,actor,g))}<button disabled={busy} onclick={()=>act({type:'advance'})}>Next round</button>{/if}
  {:else if !chooseCards}<p role="status">{mine?.submitted?'Movement committed. Waiting for the other players.':view.messages.at(-1)}</p>{/if}

@@ -9,7 +9,7 @@
 
  import {MotionPlayer} from '$lib/motion/player';
  let {scenario='movement',publicView=false,reduced=false,review=false}=$props<{scenario?:string;publicView?:boolean;reduced?:boolean;review?:boolean}>();
- const encounterMode=$derived(['novice','hearing','sight','capture','false-noise','recovery','noise-fork'].includes(scenario)?scenario as EncounterMode:null);
+ const encounterMode=$derived(['novice','hearing','sight','capture','false-noise','recovery','noise-fork','route-selection'].includes(scenario)?scenario as EncounterMode:null);
  let encounter=$state<EncounterBoard>(),incoming=$state<PublicEncounter|null>(null);
  function project(view:PublicEncounter){if(review&&!publicView)parent.postMessage({type:'nuns:projection',view},location.origin);}
  const scene=$derived(findScenario(scenario));

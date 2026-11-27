@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {applyIntent,applyEvent,replay,availablePatrols,legalGuardSteps,guardCanFinish,isNoviceVisible} from '../src/lib/game/engine.ts';
+import {applyIntent,applyEvent,replay,availablePatrols,patrolChoices,legalGuardSteps,guardCanFinish,isNoviceVisible} from '../src/lib/game/engine.ts';
+import {board} from '../src/lib/game/board.ts';
 import {publicGame} from '../src/lib/game/projection.ts';
 import type {RoomState,Intent,GameEvent,GuardId} from '../src/lib/game/model.ts';
 export function game(count=2,seed=123):RoomState {
@@ -92,7 +93,7 @@ test('unseen recovery keeps the novice at the end of her walk, and legacy events
  const modern=applyEvent(s,{version:2,id:'modern-recovery',sequence:s.revision+1,actor:'novice0',intent});assert.equal(modern.novices[0].dot,21);
 });
 test('patrol paths and committed speeds are public without exposing novice paths',()=>{
- let s=choosePatrols(game(3));const projected=publicGame(s);assert.deepEqual(projected.guards[0].path,s.guards[0].patrol!.path);assert.match(projected.messages.join('\n'),/chose .* patrol: .*→/);
+ let s=choosePatrols(game(3));const projected=publicGame(s);assert.deepEqual(projected.guards[0].path,s.guards[0].patrol!.path);assert.match(projected.messages.join('\n'),/chose .* patrol(?: \(reverse\))?: .*→/);
  s=applyIntent(s,'novice0',{type:'novice-move',speed:'Still',route:[1]});assert.equal(publicGame(s).novices[0].speed,'Still');assert.match(s.messages.at(-1)!,/Anne Marie chose Still/);assert.equal('log' in publicGame(s).novices[0],false);
 });
 test('recovery allows the remaining walking steps to turn freely immediately after losing sight',()=>{
@@ -129,4 +130,16 @@ test('a visible detour makes a walking novice fair game; shortest return remains
  const detour=applyIntent(s,'novice0',{type:'novice-move',speed:'Walk',route:[19,20,21,22]});assert.equal(detour.novices[0].caught,false);assert.equal(detour.phase,'novice-hearing');
  const returning=applyIntent(s,'novice0',{type:'novice-move',speed:'Walk',route:[19,18,4]});assert.equal(returning.novices[0].dot,4);assert.equal(returning.novices[0].caught,false);
  s.guards[0].dot=20;s.guards[0].facing='West';s.captures=1;s.novices[0].captures=1;s.novices[0].immuneRound=2;const recaught=applyIntent(s,'novice0',{type:'novice-move',speed:'Run',route:[19,20]});assert.equal(recaught.captures,2);assert.equal(recaught.winnerTeam,'guards');
+});
+
+test('flat patrol options orient fresh routes from the current endpoint',()=>{
+ let s=game();const g=s.guards[0],choices=patrolChoices(s,g);assert.ok(choices.length>0);assert.ok(choices.every(c=>c.reverse&&c.label.endsWith('(reverse)')));assert.ok(choices.every(c=>!c.label.includes('About')));
+ const choice=choices.find(c=>c.route===1)!;s=applyIntent(s,'host',{type:'patrol',guard:g.id,card:choice.card});assert.deepEqual(s.guards[0].patrol!.path,[...board.guardRoutes[1].path].reverse());
+});
+test('flat patrol options deduplicate turn cards and apply the displayed direction',()=>{
+ let s=choosePatrols(game());s.phase='guards';let g=s.guards[0];const path=[...board.guardRoutes[0].path];g.patrol={card:0,path,index:path.length-1};g.dot=84;g.free=false;g.finished=false;g.steps=0;s.availablePatrols=s.availablePatrols.filter(card=>card!==0);
+ const choices=patrolChoices(s,g),reverse=choices.find(c=>c.route===0)!;assert.equal(choices.filter(c=>c.route===0).length,1);assert.equal(reverse.reverse,true);assert.equal(reverse.card,14);assert.match(reverse.label,/\(reverse\)$/);assert.ok(choices.some(c=>c.route===3&&!c.reverse));assert.ok(choices.every(c=>!c.label.includes('About')));
+ s=applyIntent(s,'host',{type:'patrol',guard:g.id,card:reverse.card});g=s.guards[0];assert.deepEqual(g.patrol!.path,[...path].reverse());assert.deepEqual(legalGuardSteps(s,g),[85]);assert.match(s.messages.at(-1)!,/blue patrol \(reverse\)/);assert.ok(!s.availablePatrols.includes(14));assert.equal(patrolChoices(s,g).some(c=>c.route===0),false);
+ g.dot=122;g.patrol!.index=g.patrol!.path.length-1;const normal=patrolChoices(s,g).find(c=>c.route===0)!;assert.equal(normal.reverse,false);assert.ok(!normal.label.includes('(reverse)'));assert.equal(normal.card,15);
+ s=applyIntent(s,'host',{type:'patrol',guard:g.id,card:normal.card});assert.deepEqual(s.guards[0].patrol!.path,path);assert.ok(!s.availablePatrols.includes(15));
 });

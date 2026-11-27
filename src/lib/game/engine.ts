@@ -43,6 +43,22 @@ function setup(s:RoomState,seed:number){
  s.guards=(['abbess','prioress'] as GuardId[]).map((id,i)=>({id,uid:guards[i%guards.length].uid,dot:26,facing:'South',speed:'Walk',lastSpeed:null,steps:0,finished:false,rolled:false,free:false,extra:false,patrol:null,blessing:deal()}));s.phase='patrols';say(s,'Choose each guard’s first patrol.');
 }
 export function availablePatrols(s:RoomState,g:Guard){return s.availablePatrols.filter(card=>card>=14?!!g.patrol&&g.patrol.path.includes(g.dot):(!g.patrol||g.patrol.index===g.patrol.path.length-1)&&(board.guardRoutes[card].a===g.dot||board.guardRoutes[card].b===g.dot));}
+/** One selectable route/direction per valid action; turn cards are an internal input detail. */
+export function patrolChoices(s:RoomState,g:Guard){
+ if(g.finished||!['patrols','guards'].includes(s.phase))return[];
+ const inputs=availablePatrols(s,g),turnCard=inputs.find(card=>card>=14);
+ return inputs.flatMap(card=>{
+  if(card>=14){
+   if(card!==turnCard||!g.patrol)return[];
+   const reversed=[...g.patrol.path].reverse();
+   if(reversed.indexOf(g.dot)>=reversed.length-1)return[];
+   const route=board.guardRoutes[g.patrol.card],reverse=reversed[0]!==route.path[0];
+   return[{card,route:g.patrol.card,reverse,label:`${route.colour} · ${route.a} ↔ ${route.b}${reverse?' (reverse)':''}`}];
+  }
+  const route=board.guardRoutes[card],reverse=g.dot===route.b;
+  return[{card,route:card,reverse,label:`${route.colour} · ${route.a} ↔ ${route.b}${reverse?' (reverse)':''}`}];
+ });
+}
 function returnSteps(g:Guard){
  const route=g.patrol;if(!route)return[];
  const points=route.path.slice(route.index);const d=Math.min(...points.map(p=>distance(g.dot,p)));
@@ -107,10 +123,10 @@ export function applyIntent(previous:RoomState|null,actor:string,intent:Intent,r
  case 'start':need(actor===s.host,'Only the host can start.');need(s.phase==='lobby','Already started.');need(s.seats.every(p=>p.ready),'Wait for every player to be ready.');setup(s,intent.seed);break;
  case 'rematch':need(actor===s.host&&s.phase==='ended','Only the host can rematch a finished game.');setup(s,intent.seed);say(s,'A new game begins with the same players.');break;
  case 'patrol':{
-  need(s.phase==='patrols'||s.phase==='guards','Choose patrols before or during guard movement.');const g=guard(s,intent.guard,actor);need(!g.finished,'This guard has finished moving.');need(availablePatrols(s,g).includes(intent.card),'Choose an available patrol at this endpoint, or an About Turn card.');
+  need(s.phase==='patrols'||s.phase==='guards','Choose patrols before or during guard movement.');const g=guard(s,intent.guard,actor);need(!g.finished,'This guard has finished moving.');need(availablePatrols(s,g).includes(intent.card),'Choose a valid route from this guard’s current position.');
   if(intent.card>=14){const path=[...g.patrol!.path].reverse();g.patrol={card:g.patrol!.card,path,index:path.indexOf(g.dot)};}
   else {const route=board.guardRoutes[intent.card];const path=route.a===g.dot?[...route.path]:[...route.path].reverse();g.patrol={card:intent.card,path,index:0};}
-  s.availablePatrols=s.availablePatrols.filter(card=>card!==intent.card);prepareFacing(s,g);say(s,`${g.id==='abbess'?'Abbess':'Prioress'} chose ${intent.card>=14?'About Turn':board.guardRoutes[intent.card].colour+' patrol'}: ${g.patrol.path.join(' → ')}.`);
+  s.availablePatrols=s.availablePatrols.filter(card=>card!==intent.card);prepareFacing(s,g);say(s,`${g.id==='abbess'?'Abbess':'Prioress'} chose ${board.guardRoutes[g.patrol.card].colour} patrol${g.patrol.path[0]!==board.guardRoutes[g.patrol.card].path[0]?' (reverse)':''}: ${g.patrol.path.join(' → ')}.`);
   if(s.phase==='patrols'&&s.guards.every(g=>g.patrol))beginNovices(s);break;
  }
  case 'novice-move':{
