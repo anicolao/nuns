@@ -107,8 +107,34 @@ jobs:
           rm -rf "$RUNNER_TEMP/pages-artifact/.git"
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: ${{ runner.temp }}/pages-artifact
+      - name: Wait for deployment artifact metadata
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
+        run: |
+          node --input-type=module <<'JS'
+          const url = new URL(`https://api.github.com/repos/${process.env.REPOSITORY}/actions/runs/${process.env.RUN_ID}/artifacts`);
+          url.searchParams.set('per_page', '100');
+          for (let attempt = 0; attempt < 20; attempt++) {
+            url.searchParams.set('metadata_check', String(Date.now()));
+            const response = await fetch(url, {headers: {Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: 'application/vnd.github+json', 'Cache-Control': 'no-cache'}});
+            if (!response.ok) throw new Error(`Artifact metadata HTTP ${response.status}`);
+            const result = await response.json();
+            const matches = result.artifacts.filter(a => a.name === process.env.PAGES_ARTIFACT && !a.expired);
+            if (matches.length === 1) {console.log(`Deployment artifact ready: ${process.env.PAGES_ARTIFACT}`); process.exit(0);}
+            console.log(`Waiting for ${process.env.PAGES_ARTIFACT}: ${matches.length} matches`);
+            await new Promise(resolve => setTimeout(resolve, 3000));
+          }
+          throw new Error('Deployment artifact metadata did not become available.');
+          JS
       - uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
       - name: Verify live preview revision
         timeout-minutes: 2
         env:
