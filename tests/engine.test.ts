@@ -10,7 +10,7 @@ export function game(count=2,seed=123):RoomState {
  for(const p of s.seats)s=applyIntent(s,p.uid,{type:'ready',ready:true});
  return applyIntent(s,'host',{type:'start',seed});
 }
-function noise(s:RoomState){while(s.phase==='novice-hearing'){const n=s.novices.find(n=>!n.rolled)!;s=applyIntent(s,n.uid,{type:'novice-roll',value:1,noiseSeed:123});s=applyIntent(s,n.uid,{type:'resolve-roll'});}return s;}
+function noise(s:RoomState){while(s.phase==='novice-hearing'||s.novices.some(n=>n.noiseBeforeNextMove)){const n=s.novices.find(n=>n.noiseBeforeNextMove)||s.novices.find(n=>!n.rolled)!;s=applyIntent(s,n.uid,{type:'novice-roll',value:1,noiseSeed:123});s=applyIntent(s,n.uid,{type:'resolve-roll'});}return s;}
 function choosePatrols(s:RoomState){for(const g of s.guards)s=applyIntent(s,g.uid,{type:'patrol',guard:g.id,card:availablePatrols(s,g)[0]});return s;}
 test('versioned setup deals unique wishes and all eight blessing cards for 2, 7 and 8 players',()=>{
  for(const count of [2,7,8]){const s=game(count);assert.deepEqual(s,game(count));assert.equal(s.guards.length,2);assert.equal(s.novices.length,count-(count===8?2:1));assert.equal(new Set(s.novices.map(n=>n.wish)).size,s.novices.length);assert.equal(s.guards[1].uid,count===8?'guard2':'host');assert.equal(s.phase,'patrols');}
@@ -77,11 +77,11 @@ test('first-turn undo preserves history and can repeat both moves across a simul
  s=applyIntent(s,'novice0',{type:'novice-undo'});assert.equal(s.novices[0].dot,1);assert.equal(s.novices[0].firstSpeed,null);
  s=applyIntent(s,'novice0',{type:'novice-move',speed:'Still',route:[1]});s=applyIntent(s,'novice1',{type:'novice-move',speed:'Still',route:[2]});s=noise(s);assert.equal(s.segment,2);
  s=applyIntent(s,'novice0',{type:'novice-undo'});s=applyIntent(s,'novice1',{type:'novice-move',speed:'Still',route:[2]});
- s=applyIntent(s,'novice0',{type:'novice-move',speed:'Sneak',route:[1,21]});assert.equal(s.novices[0].submitted,false);assert.equal(s.phase,'novices');
+ s=applyIntent(s,'novice0',{type:'novice-move',speed:'Sneak',route:[1,21]});assert.equal(s.novices[0].submitted,false);assert.equal(s.phase,'novices');assert.equal(s.novices[0].noiseBeforeNextMove,true);assert.throws(()=>applyIntent(s,'novice0',{type:'novice-move',speed:'Sneak',route:[21,20]}),/noise check/);s=noise(s);
  s=applyIntent(s,'novice0',{type:'novice-move',speed:'Sneak',route:[21,20]});s=noise(s);assert.equal(s.phase,'guards');
- s=applyIntent(s,'novice0',{type:'novice-undo'});assert.equal(s.novices[0].dot,1);assert.equal(s.novices[1].log.length,2);
- s=applyIntent(s,'novice0',{type:'novice-move',speed:'Still',route:[1]});s=applyIntent(s,'novice0',{type:'novice-move',speed:'Still',route:[1]});
- s=noise(s);s=applyIntent(s,'host',{type:'guard-speed',guard:'abbess',speed:'Walk'});assert.throws(()=>applyIntent(s,'novice0',{type:'novice-undo'}),/first turn/);
+ const otherRolls=s.messages.filter(m=>m.startsWith('Margaret rolled')).length;s=applyIntent(s,'novice0',{type:'novice-undo'});assert.equal(s.novices[0].dot,1);assert.equal(s.novices[1].log.length,2);
+ s=applyIntent(s,'novice0',{type:'novice-move',speed:'Still',route:[1]});s=noise(s);s=applyIntent(s,'novice0',{type:'novice-move',speed:'Still',route:[1]});
+ s=noise(s);assert.equal(s.messages.filter(m=>m.startsWith('Margaret rolled')).length,otherRolls);s=applyIntent(s,'host',{type:'guard-speed',guard:'abbess',speed:'Walk'});assert.throws(()=>applyIntent(s,'novice0',{type:'novice-undo'}),/first turn/);
  s.round=2;assert.throws(()=>applyIntent(s,'novice0',{type:'novice-undo'}),/first turn/);
 });
 test('unseen recovery keeps the novice at the end of her walk, and legacy events keep their original replay',()=>{

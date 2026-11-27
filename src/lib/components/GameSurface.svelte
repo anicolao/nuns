@@ -19,7 +19,7 @@
  const guard:Guard|undefined=$derived(game?.guards.find((g:Guard)=>g.id===selectedGuard));
  const publicGuard:PublicGame['guards'][number]|undefined=$derived(view?.guards.find((g:PublicGame['guards'][number])=>g.id===selectedGuard));
  const canGuard=$derived(!!game&&!!guard&&controlsGuard(game,actor,guard));
- const planning=$derived(!!mine&&view?.phase==='novices'&&!mine.submitted);
+ const planning=$derived(!!mine&&view?.phase==='novices'&&!mine.submitted&&!mine.noiseBeforeNextMove);
  const chooseCards=$derived(planning&&stage==='cards'&&!targeting);
  const ownWish=$derived(mine?board.keys.find(k=>k.id===mine.wish):undefined);
  const cardEntity:Novice|Guard|undefined=$derived(showBlessing?game?.novices.find((n:Novice)=>n.uid===showBlessing)??game?.guards.find((g:Guard)=>g.id===showBlessing):undefined);
@@ -36,7 +36,7 @@
  const canResolve=$derived(!!pending&&(rollerGuard?!!game&&controlsGuard(game,actor,rollerGuard):pending.roller===actor));
  $effect(()=>{if(game&&!mine&&!game.guards.some((g:Guard)=>g.id===selectedGuard&&controlsGuard(game,actor,g))){const owned=game.guards.find((g:Guard)=>controlsGuard(game,actor,g));if(owned)selectedGuard=owned.id;}});
  $effect(()=>{
-  const key=mine&&view?`${view.epoch}:${view.round}:${view.segment}:${mine.dot}:${mine.submitted}:${mine.log.length}:${view.phase}`:'';
+  const key=mine&&view?`${view.epoch}:${view.round}:${view.segment}:${mine.dot}:${mine.submitted}:${mine.log.length}:${mine.noiseBeforeNextMove}:${view.phase}`:'';
   if(key!==draftKey){draftKey=key;route=mine?[mine.dot]:[];speed=mine?.caught?'Walk':view?.round===1?mine?.firstSpeed??'Sneak':'Sneak';stage='cards';targeting=null;noiseTarget=null;}
  });
  function act(intent:Intent){if(busy)return;void send(intent);}
@@ -80,7 +80,7 @@
  {:else if pending}<div class="pending-roll"><Dice managed value={pending.value} {motion} revision={view.revision}/><p>Noise roll: <b>{pending.value}</b>. Blessings may change this result.</p></div>{#if canResolve}<button disabled={busy} onclick={()=>act({type:'resolve-roll'})}>Resolve hearing</button>{/if}
  {:else if mine&&planning&&!chooseCards}<p class="private-route-log" aria-label="Private route">{route.join(' → ')} · {steps}/{bounds.max} {speed} steps</p><button disabled={route.length<=1||busy} onclick={()=>route=route.slice(0,-1)}>Undo step</button><button onclick={()=>stage='cards'}>Change movement</button><button disabled={!canCommit||busy} onclick={()=>act({type:'novice-move',route:[...route],speed})}>Commit movement</button>
  {:else if mine&&view.phase==='patrols'}<p role="status">Waiting for guards to choose routes</p>
- {:else if mine&&view.phase==='novice-hearing'&&!mine.rolled}<button disabled={busy} onclick={()=>act({type:'novice-roll',value:rollDie(),noiseSeed:noiseSeed()})}>Roll for noise</button>
+ {:else if mine&&(view.phase==='novice-hearing'||mine.noiseBeforeNextMove)&&!mine.rolled}<button disabled={busy} onclick={()=>act({type:'novice-roll',value:rollDie(),noiseSeed:noiseSeed()})}>Roll for noise</button>
  {:else if canGuard&&guard&&(view.phase==='guards'||view.phase==='patrols')}<div class="guard-select" aria-label="Select guard">{#each game!.guards.filter((g:Guard)=>controlsGuard(game!,actor,g)) as g}<button aria-pressed={selectedGuard===g.id} onpointerenter={()=>hoveredGuard=g.id} onpointerleave={()=>hoveredGuard=null} onfocus={()=>hoveredGuard=g.id} onblur={()=>hoveredGuard=null} onclick={()=>selectedGuard=g.id}><GuardPortrait guard={g.id}/>{g.id==='abbess'?'Abbess':'Prioress'}{g.finished?' · done':''}</button>{/each}</div>
  {#if availablePatrols(game!,guard).length}<label>Patrol<select aria-label="Choose patrol" disabled={busy} value="" onchange={e=>{if(e.currentTarget.value!=='')act({type:'patrol',guard:selectedGuard,card:Number(e.currentTarget.value)});}}><option value="">Choose a patrol…</option>{#each availablePatrols(game!,guard) as id}<option value={id}>{id>=14?'About Turn':`${board.guardRoutes[id].colour} · ${board.guardRoutes[id].a} ↔ ${board.guardRoutes[id].b}`}</option>{/each}</select></label>{/if}
  {#if view.phase==='guards'}<div class="guard-speed"><button aria-pressed={guard.speed==='Walk'} disabled={guard.steps>0||guard.finished||busy} onclick={()=>act({type:'guard-speed',guard:selectedGuard,speed:'Walk'})}>Walk · {guard.extra?'4–5':'3–4'}</button><button aria-pressed={guard.speed==='Run'} disabled={guard.steps>0||guard.finished||busy} onclick={()=>act({type:'guard-speed',guard:selectedGuard,speed:'Run'})}>Run · {guard.extra?'6–7':'5–6'}</button></div><span>{guard.steps} steps</span><button disabled={!guardCanFinish(guard)||busy} onclick={()=>act({type:'guard-finish',guard:selectedGuard})}><GuardPortrait guard={selectedGuard}/>Finish {selectedGuard==='abbess'?'Abbess':'Prioress'} movement</button>{/if}

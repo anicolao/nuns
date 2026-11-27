@@ -25,11 +25,11 @@ function capture(s:RoomState,g:Guard){
 }
 function checkSight(s:RoomState,legacy=false){for(const g of s.guards){if(evidence(s,g))g.free=true;}if(modern(s)){for(const n of s.novices)if(n.recovery&&isNoviceVisible(s,n))n.recovery.stayedUnseen=false;}else if(!legacy)for(const n of s.novices)if(n.caught&&!isNoviceVisible(s,n)){n.caught=false;n.immuneRound=s.round;}}
 function beginGuards(s:RoomState){s.phase='guards';for(const g of s.guards){g.steps=0;g.finished=false;g.extra=false;g.speed='Walk';g.free=evidence(s,g);prepareFacing(s,g);}say(s,'The guards move.');}
-function beginNovices(s:RoomState){s.phase='novices';for(const n of s.novices){if(modern(s)){if(n.caught&&n.recovery?.completed&&!isNoviceVisible(s,n)){n.caught=false;n.recovery=undefined;}if(n.caught)n.recovery={turn:turn(s),startedUnseen:!isNoviceVisible(s,n),stayedUnseen:!isNoviceVisible(s,n),completed:false};n.immuneRound=0;}n.submitted=false;n.rolled=n.caught||!modern(s)&&n.immuneRound===s.round;n.extra=false;}say(s,`Round ${s.round}${s.round===1?` · movement ${s.segment}/2`:''}: novices plan privately.`);}
+function beginNovices(s:RoomState){s.phase='novices';for(const n of s.novices){if(modern(s)){if(n.caught&&n.recovery?.completed&&!isNoviceVisible(s,n)){n.caught=false;n.recovery=undefined;}if(n.caught)n.recovery={turn:turn(s),startedUnseen:!isNoviceVisible(s,n),stayedUnseen:!isNoviceVisible(s,n),completed:false};n.immuneRound=0;}n.noiseBeforeNextMove=false;n.submitted=false;n.rolled=n.caught||!modern(s)&&n.immuneRound===s.round;n.extra=false;}say(s,`Round ${s.round}${s.round===1?` · movement ${s.segment}/2`:''}: novices plan privately.`);}
 function afterNovices(s:RoomState){
  const finished=s.novices.filter(n=>n.key&&n.item&&n.dot===n.character+1&&!n.caught);
  if(finished.length){const least=Math.min(...finished.map(n=>n.captures));s.winners=finished.filter(n=>n.captures===least).map(n=>n.uid);s.winnerTeam='novices';s.phase='ended';say(s,'The novice winners are home with their secret wishes.');return;}
- if((modern(s)||s.guards.some(g=>g.lastSpeed==='Walk'))&&activeNovices(s).length){s.phase='novice-hearing';for(const n of s.novices)n.rolled=n.caught||!modern(s)&&n.immuneRound===s.round;say(s,'Novices check for noise.');}
+ if(modern(s)?s.novices.some(n=>!n.caught&&!n.rolled):s.guards.some(g=>g.lastSpeed==='Walk')&&activeNovices(s).length){s.phase='novice-hearing';if(!modern(s))for(const n of s.novices)n.rolled=n.caught||n.immuneRound===s.round;say(s,'Novices check for noise.');}
  else afterNoviceHearing(s);
 }
 function afterNoviceHearing(s:RoomState){if(s.round===1&&s.segment===1){s.segment=2;beginNovices(s);}else beginGuards(s);}
@@ -81,10 +81,10 @@ function resolve(s:RoomState){
  const ns=p.roller==='abbess'||p.roller==='prioress'?activeNovices(s):s.novices.filter(n=>n.uid===p.roller&&!n.caught&&(modern(s)||n.immuneRound!==s.round));
  const rng=random(p.noiseSeed??1);
  for(const g of rollGuards)for(const n of ns){const range=Math.max(0,p.value+speeds[n.speed].noise+(p.adjustments[g.id]??0)+(p.adjustments[n.uid]??0));if(distance(g.dot,n.dot)<=range){const directions=soundDirections(g.dot,n.dot);if(modern(s)){const toward=directions.length?directions[Math.floor(rng()*directions.length)]:g.dot;addClue(s,'noise',g.dot,toward,g.id);}else for(const toward of directions)addClue(s,'noise',g.dot,toward,g.id);say(s,`The ${g.id==='abbess'?'Abbess':'Prioress'} hears a noise.`);}}
- if(p.roller==='abbess'||p.roller==='prioress')s.guards.find(g=>g.id===p.roller)!.rolled=true;else s.novices.find(n=>n.uid===p.roller)!.rolled=true;
+ if(p.roller==='abbess'||p.roller==='prioress')s.guards.find(g=>g.id===p.roller)!.rolled=true;else{const n=s.novices.find(n=>n.uid===p.roller)!;n.rolled=true;n.noiseBeforeNextMove=false;}
  s.pending=null;if(s.phase==='novice-hearing'&&s.novices.every(n=>n.rolled))afterNoviceHearing(s);
 }
-export function canUndoFirstTurn(s:RoomState,n:Novice){return s.round===1&&!s.firstTurnUndoClosed&&['novices','guards'].includes(s.phase)&&n.captures===0&&n.log.some(e=>e.round===1)&&s.guards.every(g=>g.steps===0&&!g.finished&&!g.extra);}
+export function canUndoFirstTurn(s:RoomState,n:Novice){return s.round===1&&!s.pending&&!n.noiseBeforeNextMove&&!s.firstTurnUndoClosed&&['novices','guards'].includes(s.phase)&&n.captures===0&&n.log.some(e=>e.round===1)&&s.guards.every(g=>g.steps===0&&!g.finished&&!g.extra);}
 export function applyIntent(previous:RoomState|null,actor:string,intent:Intent,rulesVersion:1|2|3=ENGINE_VERSION):RoomState {
  const legacy=rulesVersion===1;
  need(typeof actor==='string'&&actor.length>0,'An authenticated actor is required.');need(intent&&typeof intent.type==='string','Malformed choice.');
@@ -114,7 +114,7 @@ export function applyIntent(previous:RoomState|null,actor:string,intent:Intent,r
   if(s.phase==='patrols'&&s.guards.every(g=>g.patrol))beginNovices(s);break;
  }
  case 'novice-move':{
-  need(s.phase==='novices','It is not novice movement.');const n=novice(s,actor);need(!n.submitted,'Your movement is already committed.');need(Object.hasOwn(speeds,intent.speed),'Unknown speed.');
+  need(s.phase==='novices','It is not novice movement.');const n=novice(s,actor);need(!n.submitted,'Your movement is already committed.');need(!n.noiseBeforeNextMove,'Resolve your noise check before moving again.');need(Object.hasOwn(speeds,intent.speed),'Unknown speed.');
   need(Array.isArray(intent.route)&&intent.route.length>=1&&intent.route.length<=7&&intent.route.every(dot=>Number.isInteger(dot)&&nodeById.has(dot)),'Invalid route.');need(intent.route[0]===n.dot,'Start at your current position.');
   if(!modern(s)&&n.caught)need(intent.speed==='Walk','A caught novice must walk home.');
   if(s.round===1&&s.segment===2&&n.firstSpeed!==null&&!n.caught)need(intent.speed===n.firstSpeed,'Use the same movement card for both first-round moves.');
@@ -133,20 +133,20 @@ export function applyIntent(previous:RoomState|null,actor:string,intent:Intent,r
    const wish=board.keys.find(k=>k.id===n.wish)!;
    if(!n.caught&&n.key&&to===wish.goalnode){need(i===intent.route.length-1,'Stop when you reach your wish.');n.item=true;}
   }
-  n.speed=n.caught?'Walk':intent.speed;n.submitted=true;if(s.round===1&&n.firstSpeed===null)n.firstSpeed=n.speed;
+  n.speed=n.caught?'Walk':intent.speed;n.submitted=true;if(modern(s))n.rolled=n.caught;if(s.round===1&&n.firstSpeed===null)n.firstSpeed=n.speed;
   const wish=board.keys.find(k=>k.id===n.wish)!;if(!n.caught&&n.dot===wish.node)n.key=true;
   if(!modern(s)&&n.caught&&(!isNoviceVisible(s,n)||n.dot===n.character+1)){if(legacy)n.dot=n.character+1;n.caught=false;n.immuneRound=s.round;}
   if(modern(s)&&n.caught&&n.recovery?.turn===turn(s))n.recovery.completed=true;
   n.log.push({round:s.round,segment:s.round===1?n.log.filter(e=>e.round===1).length+1:s.segment,route:[...intent.route],speed:n.speed,key:n.key,item:n.item});say(s,`${noviceNames[n.character]} chose ${n.speed}${s.round===1?' · movement '+(n.log.filter(e=>e.round===1).length)+'/2':''}.`);
-  if(s.round===1&&s.segment===2&&n.log.filter(e=>e.round===1).length<2)n.submitted=false;
+  if(s.round===1&&s.segment===2&&n.log.filter(e=>e.round===1).length<2){n.submitted=false;if(modern(s)&&!n.caught)n.noiseBeforeNextMove=true;}
   if(!ended(s)&&s.novices.every(n=>n.submitted))afterNovices(s);break;
  }
  case 'novice-undo':{
   const n=novice(s,actor);need(!legacy&&canUndoFirstTurn(s,n),'Only your first turn can be undone, before a guard acts.');
-  s.clues=s.clues.filter(c=>!n.firstTurnClueIds?.includes(c.id));n.firstTurnClueIds=[];n.dot=n.character+1;n.key=false;n.item=false;n.caught=false;n.recovery=undefined;n.immuneRound=0;n.speed='Sneak';n.firstSpeed=null;n.submitted=false;n.log=n.log.filter(e=>e.round!==1);s.phase='novices';say(s,`${noviceNames[n.character]} undid her first turn.`);break;
+  s.clues=s.clues.filter(c=>!n.firstTurnClueIds?.includes(c.id));n.firstTurnClueIds=[];n.dot=n.character+1;n.key=false;n.item=false;n.caught=false;n.recovery=undefined;n.immuneRound=0;n.speed='Sneak';n.firstSpeed=null;n.submitted=false;n.rolled=false;n.noiseBeforeNextMove=false;n.log=n.log.filter(e=>e.round!==1);s.phase='novices';say(s,`${noviceNames[n.character]} undid her first turn.`);break;
  }
  case 'novice-roll':{
-  need(s.phase==='novice-hearing'&&!s.pending,'Wait for the current noise roll.');const n=novice(s,actor);need(!n.rolled&&!n.caught,'No noise roll is due for you.');need(Number.isInteger(intent.value)&&intent.value>=1&&intent.value<=6,'A die result must be 1–6.');need(!modern(s)||validSeed(intent.noiseSeed!),'A noise-direction seed is required.');s.pending={roller:n.uid,value:intent.value,...(modern(s)?{noiseSeed:intent.noiseSeed}:{}),adjustments:{}};say(s,`${noviceNames[n.character]} rolled ${intent.value} for noise.`);break;
+  const n=novice(s,actor);need((s.phase==='novice-hearing'||modern(s)&&s.phase==='novices'&&n.noiseBeforeNextMove)&&!s.pending,'Wait for the current noise roll.');need(!n.rolled&&!n.caught,'No noise roll is due for you.');need(Number.isInteger(intent.value)&&intent.value>=1&&intent.value<=6,'A die result must be 1–6.');need(!modern(s)||validSeed(intent.noiseSeed!),'A noise-direction seed is required.');s.pending={roller:n.uid,value:intent.value,...(modern(s)?{noiseSeed:intent.noiseSeed}:{}),adjustments:{}};say(s,`${noviceNames[n.character]} rolled ${intent.value} for noise.`);break;
  }
  case 'guard-speed':{need(s.phase==='guards','It is not guard movement.');const g=guard(s,intent.guard,actor);need(g.steps===0&&!g.finished,'Choose speed before moving.');need(intent.speed==='Walk'||intent.speed==='Run','Guards walk or run.');g.speed=intent.speed;break;}
  case 'guard-step':{
