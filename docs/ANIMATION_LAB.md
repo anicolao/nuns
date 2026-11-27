@@ -6,10 +6,12 @@ Run `npm run dev` and open `/lab/`. The root route is the actual game entrance. 
 
 The board walkthroughs and live Firebase rooms mount **the same `GameSurface.svelte`**. It uses the shared `MovementHand`, `Abbey`, `ArtCard`, `AbbessPawn`, dice, direct map controls and animation presenter. The novice’s first step displays the same four illustrated cards as Choose movement. No second speed-selector implementation remains.
 
-`lab/fixtures.ts` supplies explicit starting positions and a seeded die result of 6. The novice walkthrough uses Letter from Lover to review objective-specific illustration and popup layout. Every action after that seed goes through `applyEvent`/`applyIntent` from the production engine. There is no independent encounter reducer. The lab’s transport changes playback only; Replay never submits another game action. The lab-only next-hearing control advances through legal fixture inputs outside the player surface.
+`lab/fixtures.ts` supplies explicit starting positions and a seeded die result of 6. The novice walkthrough uses the generated Letter from Lover painting to review objective-specific illustration and popup layout. All eight individually generated wish layers and prompts are retained in art/. Every action after that seed goes through `applyEvent`/`applyIntent` from the production engine. There is no independent encounter reducer. The lab’s transport changes playback only; Replay never submits another game action. The lab-only next-hearing control advances through legal fixture inputs outside the player surface.
 
 | Walkthrough | Actions |
 | --- | --- |
+| Caught walking recovery | Start unseen; Walk a free route to retain caught/silent protection, or choose another speed and make an ordinary noise check |
+| One random noise direction | Listen at waypoint 7 with a novice at 12; the engine chooses one shortest direction, 8 or 14, automatically |
 | Control a novice | Choose an illustrated movement card, Plan route, tap adjacent spaces, Undo step, commit |
 | Guard hears a noise | Listen with Abbess, inspect the actual die, optionally use a blessing, Resolve hearing |
 | Guard spots a novice | Move Abbess 18→19; the mandatory east-facing turn reveals Celeste at 20 |

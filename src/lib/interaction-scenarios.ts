@@ -1,5 +1,7 @@
 import type {Kind} from './catalog';
 export const scenarios: {id:string; name:string; kind:Kind; hint:string; private:boolean}[] = [
+ {id:'recovery',name:'Caught walking recovery',kind:'board',hint:'Start unseen and choose Walk: move freely, remain caught, silent and protected for this turn. Choose a different speed to become fair game and roll for noise.',private:true},
+ {id:'noise-fork',name:'One random noise direction',kind:'board',hint:'Listen with Abbess at 7: the novice is at 12. Two equally short directions exist; the production reducer automatically places one randomly chosen token, retained by replay.',private:false},
  {id:'novice',name:'Control a novice',kind:'board',hint:'Choose among the same illustrated movement cards as the card bench, then Plan route, tap adjacent spaces, Undo a step, and commit. The public table receives only the revealed speed and sightings.',private:true},
  {id:'hearing',name:'Guard hears a noise',kind:'board',hint:'Listen with the Abbess, then Resolve hearing: fixture result 6, walking novice modifier −1. A directional bell appears beside the Abbess, without exposing the hidden source. Move toward the clue.',private:false},
  {id:'sight',name:'Guard spots a novice',kind:'board',hint:'Move the Abbess from 18 to 19. Her production turn-and-step reveals Celeste at 20. Continue onto her space to capture.',private:false},

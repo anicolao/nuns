@@ -12,7 +12,7 @@ test('novice retrieves her actual dealt key and wish, then wins by returning hom
   for(let segment=0;segment<(round===1?2:1);segment++){
    await expect(n.locator('.game-status')).toContainText(`Night ${round} / 15`);
    const caught=await n.locator('.live-novice.caught').count()>0;
-   if(!caught){await n.getByRole('button',{name:'Choose Run',exact:true}).click();await n.getByRole('button',{name:'Plan route with Run',exact:true}).click();}
+   await n.getByRole('button',{name:caught?'Choose Walk':'Choose Run',exact:true}).click();await n.getByRole('button',{name:caught?'Plan route with Walk':'Plan route with Run',exact:true}).click();
    const copy=await n.locator('.private-hand').innerText(),key=copy.includes('Key ✓'),item=copy.includes('Wish ✓');keyEver ||= key;wishEver ||= item;
    const target=!key?Number(copy.match(/Key \d+ at (\d+)/)![1]):!item?Number(copy.match(/Wish at (\d+)/)![1]):4;
    const position=Number((await n.locator('.live-novice').getAttribute('aria-label'))!.match(/at (\d+)$/)![1]);
@@ -22,6 +22,7 @@ test('novice retrieves her actual dealt key and wish, then wins by returning hom
    for(const dot of path.slice(1))await n.getByRole('button',{name:`Plan step to ${dot}`,exact:true}).click();
    await n.getByRole('button',{name:'Commit movement',exact:true}).click();await ack(n);
    if(await n.getByRole('heading',{name:'Celeste won!',exact:true}).count()){finished=true;break;}
+   if(await n.getByRole('button',{name:'Roll for noise',exact:true}).count()){await n.getByRole('button',{name:'Roll for noise',exact:true}).click();await n.getByRole('button',{name:'Resolve hearing',exact:true}).click();await ack(n);}
   }
   if(finished)break;
   if(await n.getByRole('button',{name:'Roll for noise',exact:true}).count()){await n.getByRole('button',{name:'Roll for noise',exact:true}).click();await n.getByRole('button',{name:'Resolve hearing',exact:true}).click();}

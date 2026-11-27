@@ -6,7 +6,7 @@ A browser-based digital adaptation of Fréderic Moyersoen’s **Nuns on the Run*
 
 Open the entrance, create a room, and share its six-character code or QR invitation. Choose a novice or guard seat, mark ready, and let the host start. One player controls both guards through seven players; an eight-player room has two guard players and six novices.
 
-Novices choose among the illustrated movement cards, plan directly on their private maps, edit uncommitted steps, and commit. Both first-round moves use the same card. Their key and wish are collected automatically at the appropriate locations. Chosen patrol routes and committed novice movement speeds are public, including in the game log. Map toggles show visibility barriers and the spaces visible to each guard. Guards select patrols, move by tapping or dragging their pieces, finish their walking/running movement, and resolve hearing. Sight, vanished and noise clues, captures, recovery, the 15-round limit, ties and rematches come from the same deterministic reducer.
+Novices choose among the illustrated movement cards, plan directly on their private maps, edit uncommitted steps, and commit. Both first-round moves use the same card. Their key and wish are collected automatically at the appropriate locations. Chosen patrol routes and committed novice movement speeds are public, including in the game log. Hover or focus a guard to preview her chosen route; route highlighting is off by default. Map toggles show visibility barriers and the spaces visible to each guard. Guards select patrols, move by tapping or dragging their pieces, finish their walking/running movement, and resolve hearing. Sight, vanished and noise clues, captures, recovery, the 15-round limit, ties and rematches come from the same deterministic reducer.
 
 All four blessing effects are available from the private hand: Extra Move, noise-distance adjustment, re-roll and False Noise. A pending die result leaves time for a blessing before hearing resolves. False Noise is targeted on the map and its identity stays concealed until the specified delayed reveal.
 
@@ -19,7 +19,7 @@ Routes:
 - `/lab/`: animation and production interaction review.
 - `/gallery/`: original Moonlit Storybook component inventory.
 
-The shared display exposes public guard actions while wishes, novice routes and private blessing decisions stay on their owners’ phones. Reloading restores the same anonymous seat and reconstructs play from immutable history. Route edits can be undone before commit. On the first turn only, novices can also undo both movements until a guard acts; the undo is an explicit event and never rewrites history. Caught novices become free at their current location as soon as no guard can see them, including during their walk.
+The shared display exposes public guard actions while wishes, novice routes and private blessing decisions stay on their owners’ phones. Reloading restores the same anonymous seat and reconstructs play from immutable history. Route edits can be undone before commit. On the first turn only, novices can also undo both movements until a guard acts; the undo is an explicit event and never rewrites history. House rules: ordinary novices always check noise, even when hearing is impossible. Tied sound paths produce one automatic random direction, stable through replay. A novice starting recovery unseen stays caught, silent and immune for her whole walking recovery turn; visible detours or other speeds make her fair game. She stays at her current waypoint and is never teleported.
 
 ## Development and verification
 
@@ -76,3 +76,5 @@ The source rules are the [published 2010 English rulebook](https://www.mind-maze
 The original board foundation retains all 155 spaces, 199 undirected connections, colored patrols, locks, keys and explicit visibility tables. Logical topology is independent of the painted underlay. Original generated Moonlit Storybook sources, exact prompts and reproducible crops are retained in `art/` and `static/art/`; `npm run art:prepare` regenerates delivery assets.
 
 This is an independent project with no official endorsement. Original code and generated artwork are GPL-3.0-only; see [LICENSE](LICENSE). Publisher names, rules and reference images are not relicensed. The reused Istanbul dice renderer retains its GPL-3.0-only license; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Wish illustrations use eight individually generated Moonlit Storybook paintings. Original PNGs are in `art/sources/wishes/`, delivery WebPs in `static/art/moonlit/wishes/`, and the complete built-in image-generation prompt set is in [art/wish-prompts.json](art/wish-prompts.json).

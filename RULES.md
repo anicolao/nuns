@@ -1,5 +1,7 @@
 # Base-game rules summary
 
+The deployed game uses the approved house rules in [docs/EVENT_MODEL.md](docs/EVENT_MODEL.md): mandatory ordinary noise checks, one random shortest-direction token, and whole-turn unseen walking recovery without teleportation. The summary below records the historical base-game research, not those overrides.
+
 Research baseline: the 2010 English Mayfair edition. This compact orientation is not an executable rules specification.
 
 ## Roles and goal

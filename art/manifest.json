@@ -199,5 +199,45 @@
     "source": "art/sources/moonlit-characters.png",
     "cell": 7,
     "path": "/art/moonlit/character-7.webp"
+  },
+  {
+    "id": "moonlit/wish-1",
+    "source": "art/sources/wishes/1-brandy.png",
+    "path": "/art/moonlit/wishes/1-brandy.webp"
+  },
+  {
+    "id": "moonlit/wish-2",
+    "source": "art/sources/wishes/2-birthday-cake.png",
+    "path": "/art/moonlit/wishes/2-birthday-cake.webp"
+  },
+  {
+    "id": "moonlit/wish-3",
+    "source": "art/sources/wishes/3-dark-magic-book.png",
+    "path": "/art/moonlit/wishes/3-dark-magic-book.webp"
+  },
+  {
+    "id": "moonlit/wish-4",
+    "source": "art/sources/wishes/4-vices-book.png",
+    "path": "/art/moonlit/wishes/4-vices-book.webp"
+  },
+  {
+    "id": "moonlit/wish-5",
+    "source": "art/sources/wishes/5-insomnia-medicine.png",
+    "path": "/art/moonlit/wishes/5-insomnia-medicine.webp"
+  },
+  {
+    "id": "moonlit/wish-6",
+    "source": "art/sources/wishes/6-balance-medicine.png",
+    "path": "/art/moonlit/wishes/6-balance-medicine.webp"
+  },
+  {
+    "id": "moonlit/wish-7",
+    "source": "art/sources/wishes/7-mothers-letter.png",
+    "path": "/art/moonlit/wishes/7-mothers-letter.webp"
+  },
+  {
+    "id": "moonlit/wish-8",
+    "source": "art/sources/wishes/8-lovers-letter.png",
+    "path": "/art/moonlit/wishes/8-lovers-letter.webp"
   }
 ]

@@ -33,6 +33,9 @@ for(const style of ['moonlit']){
   manifest.push({id:`${style}/character-${i}`,source:characters,cell:i,path:`/art/${style}/character-${i}.webp`});
  }
 }
+const wishNames=['brandy','birthday-cake','dark-magic-book','vices-book','insomnia-medicine','balance-medicine','mothers-letter','lovers-letter'];
+await mkdir('static/art/moonlit/wishes',{recursive:true});
+for(const [i,name] of wishNames.entries()){const source=`art/sources/wishes/${i+1}-${name}.png`,path=`static/art/moonlit/wishes/${i+1}-${name}.webp`;await sharp(source).resize({width:960,height:640,fit:'cover'}).webp({quality:93}).toFile(path);manifest.push({id:`moonlit/wish-${i+1}`,source,path:'/'+path.replace('static/','')});}
 await writeFile('art/manifest.json',JSON.stringify(manifest,null,2)+'\n');
 await writeFile('static/art/manifest.json',JSON.stringify(manifest,null,2)+'\n');
 console.log(`Prepared ${manifest.length} local graphical layers. Source PNGs and alpha retained.`);
